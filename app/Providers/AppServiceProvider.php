@@ -3,6 +3,8 @@
 namespace App\Providers;
 
 use App\Models\User;
+use Illuminate\Pagination\Paginator;
+use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
@@ -21,8 +23,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        Gate::before(function (User $user, string $ability) {
-            return $user->hasRole('Super Admin') ? true : null;
-        });
+        Gate::before(fn (User $user, string $ability) => $user->isSuperAdmin() ? true : null);
+
+        Paginator::defaultView('components.pagination');
+
+        Date::setLocale(config('admin.date_locale'));
     }
 }

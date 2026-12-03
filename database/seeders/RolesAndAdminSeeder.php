@@ -3,31 +3,45 @@
 namespace Database\Seeders;
 
 use App\Models\User;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
+use App\Support\PermissionCatalog;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\Hash;
 use Spatie\Permission\Models\Role;
+use Spatie\Permission\PermissionRegistrar;
 
 class RolesAndAdminSeeder extends Seeder
 {
     /**
-     * Run the database seeds.
+     * Buat role default dan akun Super Admin awal. Aman dijalankan berulang.
      */
     public function run(): void
     {
-        app()[\Spatie\Permission\PermissionRegistrar::class]->forgetCachedPermissions();
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
 
-        $superAdminRole = Role::create(['name' => 'Super Admin']);
-        $adminRole = Role::create(['name' => 'Admin']);
-
-
-        $user = User::create([
-            'name' => 'Super Admin',
-            'email' => 'admin@tester.com',
-            'password' => Hash::make('123456'),
+        $superAdminRole = Role::firstOrCreate([
+            'name' => config('admin.super_admin_role'),
+            'guard_name' => PermissionCatalog::GUARD,
         ]);
 
-        $user->assignRole($superAdminRole);
+        $adminRole = Role::firstOrCreate([
+            'name' => 'Admin',
+            'guard_name' => PermissionCatalog::GUARD,
+        ]);
 
+        if ($adminRole->wasRecentlyCreated) {
+            $adminRole->syncPermissions(['user.view', 'user.create', 'user.edit', 'role.view', 'permission.view']);
+        }
+
+        $admin = config('admin.seed_admin');
+
+        $user = User::firstOrCreate(
+            ['email' => $admin['email']],
+            [
+                'name' => $admin['name'],
+                'password' => $admin['password'],
+                'email_verified_at' => now(),
+            ],
+        );
+
+        $user->assignRole($superAdminRole);
     }
 }

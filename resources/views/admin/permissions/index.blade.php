@@ -1,91 +1,117 @@
 @extends('layouts.app')
 
+@section('title', 'Permissions')
+
 @section('content')
+    @php
+        $failedMode = old('_mode');
+    @endphp
+
     <div class="space-y-6"
          x-data="{
-             formOpen: {{ $errors->any() ? 'true' : 'false' }},
-             mode: @js(old('_mode', 'create')),
+             formOpen: {{ $errors->any() && in_array($failedMode, ['create', 'edit']) ? 'true' : 'false' }},
+             moduleOpen: {{ $errors->any() && $failedMode === 'module' ? 'true' : 'false' }},
+             mode: @js(in_array($failedMode, ['create', 'edit']) ? $failedMode : 'create'),
              editId: @js(old('_id', '')),
-             name: @js(old('name', '')),
-             updateUrl: @js(route('admin.permissions.update', ':id')),
+             name: @js($failedMode === 'module' ? '' : old('name', '')),
+             moduleName: @js(old('module', '')),
+             updateUrl: @js(route('admin.permissions.update', '__ID__')),
              storeUrl: @js(route('admin.permissions.store')),
              deleteOpen: false,
              deleteUrl: '',
              deleteName: '',
-             openCreate() { this.mode = 'create'; this.editId = ''; this.name = ''; this.formOpen = true; },
-             openEdit(id, name) { this.mode = 'edit'; this.editId = id; this.name = name; this.formOpen = true; },
+             openCreate() { this.mode = 'create'; this.editId = ''; this.name = ''; this.formOpen = true; this.$nextTick(() => this.$refs.nameInput.focus()); },
+             openEdit(id, name) { this.mode = 'edit'; this.editId = id; this.name = name; this.formOpen = true; this.$nextTick(() => this.$refs.nameInput.focus()); },
+             openModule() { this.moduleOpen = true; this.$nextTick(() => this.$refs.moduleInput.focus()); },
          }">
 
-        <x-flash />
-
-        <!-- Header -->
-        <div class="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-                <h1 class="text-2xl font-bold text-gray-800 dark:text-gray-100">Permissions</h1>
-                <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
-                    Format nama: <span class="font-mono">modul.aksi</span>, contoh <span class="font-mono">product.view</span>.
-                </p>
-            </div>
+        <x-page-header title="Permissions" description="Hak akses granular dengan format modul.aksi, contoh product.view.">
             @can('permission.create')
-                <button type="button" @click="openCreate()"
-                        class="inline-flex items-center justify-center rounded-xl bg-[#098DEC] px-4 py-2.5 text-xs font-semibold text-white shadow-md shadow-blue-500/20 hover:bg-blue-600 transition duration-150">
-                    + Tambah Permission
+                <button type="button" @click="openModule()" class="btn-secondary">
+                    <x-icon name="squares" class="h-4 w-4" /> Buat Modul CRUD
+                </button>
+                <button type="button" @click="openCreate()" class="btn-primary">
+                    <x-icon name="plus" class="h-4 w-4" /> Tambah Permission
                 </button>
             @endcan
-        </div>
+        </x-page-header>
 
-        <!-- Table Card -->
-        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden">
-            <form method="GET" action="{{ route('admin.permissions.index') }}" class="p-4 border-b border-gray-100 dark:border-gray-700">
-                <input type="search"
-                       name="search"
-                       value="{{ $search }}"
-                       placeholder="Cari permission..."
-                       autocomplete="off"
-                       x-init="if ($el.value) { $el.focus(); $el.setSelectionRange($el.value.length, $el.value.length) }"
-                       @input.debounce.500ms="$el.form.requestSubmit()"
-                       class="w-full sm:w-80 rounded-xl border border-gray-300 dark:border-gray-600 px-3.5 py-2.5 text-sm focus:border-[#098DEC] focus:ring-2 focus:ring-[#098DEC]/30">
+        <div class="card overflow-hidden">
+            <form method="GET" action="{{ route('admin.permissions.index') }}" class="card-header">
+                <div class="flex flex-1 flex-col gap-3 sm:flex-row">
+                    <div class="relative w-full sm:max-w-xs">
+                        <x-icon name="search" class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+                        <input type="search" name="search" value="{{ $search }}" placeholder="Cari permission..." autocomplete="off"
+                               x-init="if ($el.value) { $el.focus(); $el.setSelectionRange($el.value.length, $el.value.length) }"
+                               @input.debounce.500ms="$el.form.requestSubmit()"
+                               class="form-input pl-9">
+                    </div>
+                    <select name="module" onchange="this.form.requestSubmit()" class="form-input sm:w-48">
+                        <option value="">Semua modul</option>
+                        @foreach ($modules as $moduleOption)
+                            <option value="{{ $moduleOption }}" @selected($module === $moduleOption)>{{ $moduleOption }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                @if ($search !== '' || $module !== '')
+                    <a href="{{ route('admin.permissions.index') }}" class="text-xs font-semibold text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-100">Reset filter</a>
+                @endif
             </form>
 
             <div class="overflow-x-auto">
-                <table class="min-w-full text-sm">
-                    <thead class="bg-gray-50 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">
+                <table class="table">
+                    <thead>
                         <tr>
-                            <th class="px-4 py-3">Nama</th>
-                            <th class="px-4 py-3">Modul</th>
-                            <th class="px-4 py-3">Dipakai Role</th>
-                            <th class="px-4 py-3 text-right">Aksi</th>
+                            <th>Nama</th>
+                            <th>Modul</th>
+                            <th>Dipakai</th>
+                            <th class="text-right">Aksi</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-gray-100 dark:divide-gray-700">
+                    <tbody>
                         @forelse ($permissions as $permission)
+                            @php($isSystem = in_array($permission->name, $systemPermissions, true))
                             <tr>
-                                <td class="px-4 py-3 font-mono text-sm font-semibold text-gray-800 dark:text-gray-100">{{ $permission->name }}</td>
-                                <td class="px-4 py-3">
-                                    <span class="rounded-full bg-blue-50 dark:bg-blue-900/30 px-2.5 py-0.5 text-xs font-semibold text-blue-600 dark:text-blue-300">
-                                        {{ str_contains($permission->name, '.') ? \Illuminate\Support\Str::before($permission->name, '.') : 'lainnya' }}
-                                    </span>
+                                <td>
+                                    <div class="flex items-center gap-2">
+                                        <span class="font-mono text-sm font-semibold text-gray-800 dark:text-gray-100">{{ $permission->name }}</span>
+                                        @if ($isSystem)
+                                            <span class="badge-gray" title="Dipakai di kode aplikasi (config/admin.php)"><x-icon name="lock" class="h-3 w-3" /> Sistem</span>
+                                        @endif
+                                    </div>
                                 </td>
-                                <td class="px-4 py-3 text-gray-500 dark:text-gray-400">{{ $permission->roles_count }} role</td>
-                                <td class="px-4 py-3">
-                                    <div class="flex items-center justify-end space-x-2">
-                                        @can('permission.edit')
-                                            <button type="button"
-                                                    @click="openEdit({{ $permission->id }}, @js($permission->name))"
-                                                    class="rounded-lg bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-600 hover:bg-amber-100 transition">Edit</button>
-                                        @endcan
-                                        @can('permission.delete')
-                                            <button type="button"
-                                                    @click="deleteOpen = true; deleteUrl = @js(route('admin.permissions.destroy', $permission)); deleteName = @js($permission->name)"
-                                                    class="rounded-lg bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-100 transition">Hapus</button>
-                                        @endcan
+                                <td>
+                                    <a href="{{ route('admin.permissions.index', ['module' => \App\Support\PermissionCatalog::moduleOf($permission->name)]) }}" class="badge-primary hover:underline">
+                                        {{ \App\Support\PermissionCatalog::moduleOf($permission->name) }}
+                                    </a>
+                                </td>
+                                <td class="whitespace-nowrap text-xs text-gray-500 dark:text-gray-400">
+                                    {{ $permission->roles_count }} role · {{ $permission->users_count }} user
+                                </td>
+                                <td>
+                                    <div class="flex items-center justify-end gap-2">
+                                        @if ($isSystem)
+                                            <span class="inline-flex items-center gap-1 text-xs text-gray-400"><x-icon name="lock" class="h-3.5 w-3.5" /> Terkunci</span>
+                                        @else
+                                            @can('permission.edit')
+                                                <button type="button" class="btn-soft-warning" @click="openEdit({{ $permission->id }}, @js($permission->name))">
+                                                    <x-icon name="pencil" class="h-3.5 w-3.5" /> Edit
+                                                </button>
+                                            @endcan
+                                            @can('permission.delete')
+                                                <button type="button" class="btn-soft-danger"
+                                                        @click="deleteOpen = true; deleteUrl = @js(route('admin.permissions.destroy', $permission)); deleteName = @js($permission->name)">
+                                                    <x-icon name="trash" class="h-3.5 w-3.5" /> Hapus
+                                                </button>
+                                            @endcan
+                                        @endif
                                     </div>
                                 </td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="4" class="px-4 py-10 text-center text-sm text-gray-500">
-                                    {{ $search !== '' ? 'Tidak ada permission yang cocok dengan pencarian.' : 'Belum ada permission.' }}
+                                <td colspan="4">
+                                    <x-empty-state icon="shield" :title="$search !== '' || $module !== '' ? 'Tidak ada permission yang cocok' : 'Belum ada permission'" />
                                 </td>
                             </tr>
                         @endforelse
@@ -94,74 +120,100 @@
             </div>
 
             @if ($permissions->hasPages())
-                <div class="border-t border-gray-100 dark:border-gray-700 px-4 py-3">
+                <div class="border-t border-gray-100 px-5 py-3 dark:border-gray-700/70">
                     {{ $permissions->links() }}
                 </div>
             @endif
         </div>
 
-        <!-- Modal Create / Edit -->
-        <div x-show="formOpen" x-cloak style="display: none;"
-             @keydown.escape.window="formOpen = false"
-             class="fixed inset-0 z-50 flex items-center justify-center p-4"
-             role="dialog" aria-modal="true">
+        <!-- Modal tambah / edit permission -->
+        <template x-teleport="body">
+            <div x-show="formOpen" x-cloak @keydown.escape.window="formOpen = false"
+                 class="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true">
+                <div x-show="formOpen" x-transition.opacity @click="formOpen = false" class="fixed inset-0 bg-gray-900/60 backdrop-blur-sm"></div>
 
-            <div x-show="formOpen"
-                 x-transition:enter="ease-out duration-200"
-                 x-transition:enter-start="opacity-0"
-                 x-transition:enter-end="opacity-100"
-                 x-transition:leave="ease-in duration-150"
-                 x-transition:leave-start="opacity-100"
-                 x-transition:leave-end="opacity-0"
-                 @click="formOpen = false"
-                 class="fixed inset-0 bg-gray-900/60 backdrop-blur-sm"></div>
+                <div x-show="formOpen" x-transition
+                     class="relative w-full max-w-md rounded-2xl border border-gray-100 bg-white p-6 shadow-2xl dark:border-gray-700 dark:bg-gray-800">
+                    <h3 class="text-lg font-bold text-gray-900 dark:text-gray-100" x-text="mode === 'edit' ? 'Edit Permission' : 'Tambah Permission'"></h3>
 
-            <div x-show="formOpen"
-                 x-transition:enter="ease-out duration-200"
-                 x-transition:enter-start="opacity-0 scale-95"
-                 x-transition:enter-end="opacity-100 scale-100"
-                 x-transition:leave="ease-in duration-150"
-                 x-transition:leave-start="opacity-100 scale-100"
-                 x-transition:leave-end="opacity-0 scale-95"
-                 class="relative w-full max-w-md rounded-2xl bg-white dark:bg-gray-800 p-6 shadow-2xl border border-gray-100 dark:border-gray-700">
+                    <form method="POST" :action="mode === 'edit' ? updateUrl.replace('__ID__', editId) : storeUrl" class="mt-4">
+                        @csrf
+                        <input type="hidden" name="_method" value="PUT" :disabled="mode !== 'edit'">
+                        <input type="hidden" name="_mode" :value="mode">
+                        <input type="hidden" name="_id" :value="editId">
 
-                <h3 class="text-lg font-bold text-gray-900 dark:text-gray-100"
-                    x-text="mode === 'edit' ? 'Edit Permission' : 'Tambah Permission'"></h3>
+                        <label for="permission_name" class="form-label">Nama Permission</label>
+                        <input id="permission_name" x-ref="nameInput" type="text" name="name" x-model="name" required
+                               placeholder="contoh: product.view" class="form-input font-mono">
+                        @if (in_array($failedMode, ['create', 'edit']))
+                            @error('name') <p class="form-error">{{ $message }}</p> @enderror
+                        @endif
 
-                <form method="POST"
-                      :action="mode === 'edit' ? updateUrl.replace(':id', editId) : storeUrl"
-                      class="mt-4">
-                    @csrf
-                    <input type="hidden" name="_method" value="PUT" :disabled="mode !== 'edit'">
-                    <input type="hidden" name="_mode" :value="mode">
-                    <input type="hidden" name="_id" :value="editId">
+                        <p class="mt-3 text-xs text-amber-600 dark:text-amber-400" x-show="mode === 'edit'">
+                            Jika nama ini dipakai di kode (<span class="font-mono">permission:...</span> atau <span class="font-mono">@@can</span>), ubah juga di kodenya.
+                        </p>
 
-                    <label for="permission_name" class="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1.5">Nama Permission</label>
-                    <input id="permission_name" type="text" name="name" x-model="name" required
-                           placeholder="contoh: product.view"
-                           class="w-full rounded-xl border border-gray-300 dark:border-gray-600 px-3.5 py-2.5 font-mono text-sm focus:border-[#098DEC] focus:ring-2 focus:ring-[#098DEC]/30">
-                    @error('name') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
-
-                    <p class="mt-3 text-xs text-gray-500 dark:text-gray-400" x-show="mode === 'edit'">
-                        Perhatian: kalau nama ini dipakai di kode (<span class="font-mono">permission:...</span> atau <span class="font-mono">@can</span>), ikut ubah di kodenya.
-                    </p>
-
-                    <div class="mt-6 flex items-center space-x-3">
-                        <button type="button" @click="formOpen = false"
-                                class="w-1/2 py-2.5 px-4 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-200 font-semibold text-xs rounded-xl transition duration-150">
-                            Batal
-                        </button>
-                        <button type="submit"
-                                class="w-1/2 py-2.5 px-4 bg-[#098DEC] hover:bg-blue-600 text-white font-semibold text-xs rounded-xl shadow-md shadow-blue-500/20 transition duration-150">
-                            Simpan
-                        </button>
-                    </div>
-                </form>
+                        <div class="mt-6 flex items-center gap-3">
+                            <button type="button" @click="formOpen = false" class="btn-secondary w-1/2">Batal</button>
+                            <button type="submit" class="btn-primary w-1/2">Simpan</button>
+                        </div>
+                    </form>
+                </div>
             </div>
-        </div>
+        </template>
+
+        <!-- Modal buat modul CRUD -->
+        <template x-teleport="body">
+            <div x-show="moduleOpen" x-cloak @keydown.escape.window="moduleOpen = false"
+                 class="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true">
+                <div x-show="moduleOpen" x-transition.opacity @click="moduleOpen = false" class="fixed inset-0 bg-gray-900/60 backdrop-blur-sm"></div>
+
+                <div x-show="moduleOpen" x-transition
+                     class="relative w-full max-w-md rounded-2xl border border-gray-100 bg-white p-6 shadow-2xl dark:border-gray-700 dark:bg-gray-800">
+                    <h3 class="text-lg font-bold text-gray-900 dark:text-gray-100">Buat Modul CRUD</h3>
+                    <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Buat beberapa permission sekaligus untuk modul baru.</p>
+
+                    <form method="POST" action="{{ route('admin.permissions.module') }}" class="mt-4 space-y-4">
+                        @csrf
+                        <input type="hidden" name="_mode" value="module">
+
+                        <div>
+                            <label for="module_name" class="form-label">Nama Modul</label>
+                            <input id="module_name" x-ref="moduleInput" type="text" name="module" x-model="moduleName" required
+                                   placeholder="contoh: product, pendaftar, berita" class="form-input font-mono">
+                            @error('module') <p class="form-error">{{ $message }}</p> @enderror
+                        </div>
+
+                        <div>
+                            <p class="form-label">Aksi</p>
+                            <div class="flex flex-wrap gap-x-5 gap-y-2">
+                                @foreach ($crudActions as $action)
+                                    <label class="inline-flex cursor-pointer items-center gap-2 text-sm text-gray-700 dark:text-gray-200">
+                                        <input type="checkbox" name="actions[]" value="{{ $action }}" class="form-checkbox"
+                                               @checked($failedMode !== 'module' || in_array($action, old('actions', []), true))>
+                                        {{ $action }}
+                                    </label>
+                                @endforeach
+                            </div>
+                            @error('actions') <p class="form-error">{{ $message }}</p> @enderror
+                            @error('actions.*') <p class="form-error">{{ $message }}</p> @enderror
+                        </div>
+
+                        <div class="rounded-xl bg-gray-50 p-3 text-xs text-gray-500 dark:bg-gray-900/50 dark:text-gray-400">
+                            Hasil: <span class="font-mono text-gray-700 dark:text-gray-200" x-text="(moduleName || 'modul') + '.view, ' + (moduleName || 'modul') + '.create, ...'"></span>
+                        </div>
+
+                        <div class="flex items-center gap-3 pt-2">
+                            <button type="button" @click="moduleOpen = false" class="btn-secondary w-1/2">Batal</button>
+                            <button type="submit" class="btn-primary w-1/2">Buat Permission</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </template>
 
         <x-delete-modal>
-            <p class="mt-2 text-xs text-amber-600 dark:text-amber-400">Permission ini juga akan dicabut dari semua role dan user.</p>
+            <p class="mt-2 text-xs font-medium text-amber-600 dark:text-amber-400">Permission ini juga akan dicabut dari semua role dan user.</p>
         </x-delete-modal>
     </div>
 @endsection

@@ -2,95 +2,154 @@
 @tailwind components;
 @tailwind utilities;
 
+@layer base {
+    [x-cloak] {
+        display: none !important;
+    }
+}
+
+/*
+|--------------------------------------------------------------------------
+| Komponen UI yang dipakai ulang di semua halaman admin
+|--------------------------------------------------------------------------
+| Pakai kelas ini di view baru supaya tampilan konsisten di light & dark mode.
+*/
 @layer components {
-    .dark .bg-white {
-        background-color: #1f2937 !important; /* bg-gray-800 */
-        color: #f3f4f6 !important;
+    /* Kartu */
+    .card {
+        @apply rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-gray-700/70 dark:bg-gray-800;
     }
 
-    .dark .shadow-md,
-    .dark .shadow-sm,
-    .dark .shadow {
-        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.5), 0 2px 4px -2px rgba(0, 0, 0, 0.5) !important;
+    .card-body {
+        @apply p-5 sm:p-6;
     }
 
-    .dark .shadow-blue-500\/20 {
-        box-shadow: 0 4px 14px 0 rgba(9, 141, 236, 0.25) !important;
+    .card-header {
+        @apply flex flex-col gap-3 border-b border-gray-100 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6 dark:border-gray-700/70;
     }
 
-    @layer utilities {
+    /* Tombol */
+    .btn {
+        @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-semibold transition duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 dark:focus-visible:ring-offset-gray-800;
+    }
+
+    .btn-primary {
+        @apply btn bg-primary-500 text-white shadow-md shadow-primary-500/20 hover:bg-primary-600 focus-visible:ring-primary-500;
+    }
+
+    .btn-secondary {
+        @apply btn bg-gray-100 text-gray-700 hover:bg-gray-200 focus-visible:ring-gray-400 dark:bg-gray-700 dark:text-gray-200 dark:hover:bg-gray-600;
+    }
+
+    .btn-danger {
+        @apply btn bg-red-600 text-white shadow-md shadow-red-600/20 hover:bg-red-700 focus-visible:ring-red-500;
+    }
+
+    .btn-sm {
+        @apply rounded-lg px-3 py-1.5;
+    }
+
+    .btn-icon {
+        @apply inline-flex items-center justify-center rounded-lg p-2 text-gray-500 transition hover:bg-gray-100 hover:text-gray-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-gray-100;
+    }
+
+    .btn-soft-warning {
+        @apply btn btn-sm bg-amber-50 text-amber-700 hover:bg-amber-100 dark:bg-amber-500/10 dark:text-amber-300 dark:hover:bg-amber-500/20;
+    }
+
+    .btn-soft-danger {
+        @apply btn btn-sm bg-red-50 text-red-600 hover:bg-red-100 dark:bg-red-500/10 dark:text-red-300 dark:hover:bg-red-500/20;
+    }
+
+    /* Form */
+    .form-label {
+        @apply mb-1.5 block text-xs font-semibold text-gray-600 dark:text-gray-300;
+    }
+
+    .form-input {
+        @apply block w-full rounded-xl border-gray-300 bg-white px-3.5 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/30 dark:border-gray-600 dark:bg-gray-900/60 dark:text-gray-100 dark:placeholder:text-gray-500;
+    }
+
+    .form-checkbox {
+        @apply h-4 w-4 rounded border-gray-300 text-primary-500 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-900;
+    }
+
+    .form-error {
+        @apply mt-1.5 text-xs font-medium text-red-600 dark:text-red-400;
+    }
+
+    .form-hint {
+        @apply mt-1.5 text-xs text-gray-500 dark:text-gray-400;
+    }
+
+    /* Badge */
+    .badge {
+        @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold;
+    }
+
+    .badge-primary {
+        @apply badge bg-primary-50 text-primary-700 dark:bg-primary-500/15 dark:text-primary-300;
+    }
+
+    .badge-gray {
+        @apply badge bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300;
+    }
+
+    .badge-success {
+        @apply badge bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300;
+    }
+
+    .badge-warning {
+        @apply badge bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300;
+    }
+
+    .badge-violet {
+        @apply badge bg-violet-50 text-violet-700 dark:bg-violet-500/15 dark:text-violet-300;
+    }
+
+    /* Tabel */
+    .table {
+        @apply min-w-full text-sm;
+    }
+
+    .table thead {
+        @apply bg-gray-50 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 dark:bg-gray-900/40 dark:text-gray-400;
+    }
+
+    .table th {
+        @apply whitespace-nowrap px-5 py-3;
+    }
+
+    .table td {
+        @apply px-5 py-3.5 align-middle;
+    }
+
+    .table tbody {
+        @apply divide-y divide-gray-100 dark:divide-gray-700/70;
+    }
+
+    .table tbody tr {
+        @apply transition-colors hover:bg-gray-50/80 dark:hover:bg-gray-700/30;
+    }
+
+    /* Avatar inisial */
+    .avatar {
+        @apply flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary-500 text-xs font-bold text-white shadow-sm shadow-primary-500/30;
+    }
+
+    /* Item dropdown */
+    .dropdown-item {
+        @apply flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-medium text-gray-600 transition-colors hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-700;
+    }
+}
+
+@layer utilities {
     .no-scrollbar::-webkit-scrollbar {
         display: none;
     }
+
     .no-scrollbar {
         -ms-overflow-style: none;
         scrollbar-width: none;
-    }
-}
-    .dark .text-gray-800,
-    .dark .text-gray-900,
-    .dark .text-gray-700 {
-        color: #f3f4f6 !important;
-    }
-
-    .dark .text-gray-600,
-    .dark .text-gray-500 {
-        color: #9ca3af !important;
-    }
-
-    .dark .border-gray-100,
-    .dark .border-gray-200 {
-        border-color: #374151 !important;
-    }
-
-    .dark table thead {
-        background-color: #374151 !important;
-    }
-
-    .dark table thead th {
-        color: #e5e7eb !important;
-    }
-
-    .dark table tbody tr {
-        background-color: #1f2937 !important;
-        color: #d1d5db !important;
-    }
-
-    .dark table tbody tr:hover,
-    .dark table tbody tr:hover td {
-        background-color: #374151 !important;
-        color: #ffffff !important;
-    }
-
-    .dark .bg-amber-50,
-    .dark .bg-yellow-50,
-    .dark .bg-amber-100 {
-        background-color: rgba(217, 119, 6, 0.2) !important;
-        color: #fcd34d !important;
-    }
-
-    .dark .bg-red-50,
-    .dark .bg-red-100 {
-        background-color: rgba(220, 38, 38, 0.2) !important;
-        color: #fca5a5 !important;
-    }
-
-    .dark .bg-emerald-50,
-    .dark .bg-green-50 {
-        background-color: rgba(5, 150, 105, 0.2) !important;
-        color: #6ee7b7 !important;
-    }
-
-    .dark input,
-    .dark select,
-    .dark textarea,
-    .dark .bg-gray-50 {
-        background-color: #374151 !important; 
-        color: #ffffff !important;
-        border-color: #4b5563 !important;
-    }
-
-    .dark input::placeholder {
-        color: #9ca3af !important;
     }
 }

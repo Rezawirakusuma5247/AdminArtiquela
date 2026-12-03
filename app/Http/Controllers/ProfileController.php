@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\ProfileUpdateRequest;
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -17,7 +18,7 @@ class ProfileController extends Controller
     public function edit(Request $request): View
     {
         return view('profile.edit', [
-            'user' => $request->user(),
+            'user' => $request->user()->load('roles'),
         ]);
     }
 
@@ -47,6 +48,11 @@ class ProfileController extends Controller
         ]);
 
         $user = $request->user();
+
+        if ($user->isSuperAdmin() && User::role(config('admin.super_admin_role'))->count() <= 1) {
+            return Redirect::route('profile.edit')
+                ->with('error', 'Kamu Super Admin terakhir. Jadikan user lain Super Admin dulu sebelum menghapus akunmu.');
+        }
 
         Auth::logout();
 
